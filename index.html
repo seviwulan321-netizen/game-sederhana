@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Tangkap Kotak</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    p {
+      margin: 0 0 14px;
+      text-align: center;
+      color: #cbd5e1;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    .box {
+      background: #0b1220;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 10px 14px;
+      text-align: center;
+      flex: 1;
+    }
+
+    #gameArea {
+      position: relative;
+      height: 360px;
+      border-radius: 18px;
+      background: #e2e8f0;
+      overflow: hidden;
+      border: 3px solid #94a3b8;
+      touch-action: manipulation;
+    }
+
+    #target {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+      box-shadow: 0 8px 18px rgba(244,63,94,0.35);
+      display: none;
+      cursor: pointer;
+    }
+
+    #message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    #startBtn {
+      width: 100%;
+      margin-top: 14px;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #22c55e;
+      color: #06260f;
+    }
+
+    .small {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #cbd5e1;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Game Tangkap Kotak</h1>
+    <p>Tap kotak merah sebanyak mungkin dalam 20 detik.</p>
+
+    <div class="hud">
+      <div class="box">Skor<br><strong id="score">0</strong></div>
+      <div class="box">Waktu<br><strong id="time">20</strong></div>
+      <div class="box">Terbaik<br><strong id="best">0</strong></div>
+    </div>
+
+    <div id="gameArea">
+      <button id="target" aria-label="Target"></button>
+      <div id="message">Tekan tombol Mulai</div>
+    </div>
+
+    <button id="startBtn">Mulai</button>
+    <div class="small">Bisa dimainkan di HP Android</div>
+  </div>
+
+  <script>
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const bestEl = document.getElementById('best');
+    const gameArea = document.getElementById('gameArea');
+    const target = document.getElementById('target');
+    const message = document.getElementById('message');
+    const startBtn = document.getElementById('startBtn');
+
+    let score = 0;
+    let timeLeft = 20;
+    let playing = false;
+    let timer = null;
+    let best = Number(localStorage.getItem('bestScoreKotak') || 0);
+    bestEl.textContent = best;
+
+    function moveTarget() {
+      const areaWidth = gameArea.clientWidth;
+      const areaHeight = gameArea.clientHeight;
+      const targetSize = 72;
+
+      const maxX = areaWidth - targetSize;
+      const maxY = areaHeight - targetSize;
+
+      const x = Math.random() * maxX;
+      const y = Math.random() * maxY;
+
+      target.style.left = x + 'px';
+      target.style.top = y + 'px';
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      bestEl.textContent = best;
+    }
+
+    function endGame() {
+      playing = false;
+      clearInterval(timer);
+      timer = null;
+      target.style.display = 'none';
+
+      if (score > best) {
+        best = score;
+        localStorage.setItem('bestScoreKotak', best);
+      }
+
+      updateHUD();
+      message.textContent = 'Waktu habis! Skor kamu: ' + score;
+      startBtn.textContent = 'Main Lagi';
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = 20;
+      playing = true;
+      updateHUD();
+
+      message.textContent = '';
+      target.style.display = 'block';
+      moveTarget();
+      startBtn.textContent = 'Sedang Main...';
+
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        updateHUD();
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (!playing) startGame();
+    });
+
+    target.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (!playing) return;
+
+      score++;
+      if (score > best) best = score;
+      updateHUD();
+      moveTarget();
+    });
+
+    window.addEventListener('resize', () => {
+      if (playing) moveTarget();
+    });
+  </script>
+</body>
+</html>
